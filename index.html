@@ -1,294 +1,128 @@
 <!DOCTYPE html>
 <html lang="tr">
-
 <head>
-    <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover"
-    >
-
-    <meta name="theme-color" content="#edf7f5">
-
-    <title>Whisker AI</title>
-
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+  <title>Whisker AI</title>
+  <link rel="icon" type="image/png" href="1.png">
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
+  <div class="app">
 
-<div class="app">
-
-    <!-- =========================
-         SIDEBAR
-    ========================== -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
     <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <a class="brand" href="#" aria-label="Whisker AI">
+          <img src="1.png" alt="Whisker AI">
+          <span>Whisker AI</span>
+        </a>
 
-        <div class="sidebar-top">
-
-            <div class="brand">
-
-                <div class="brand-icon">
-                    <img src="1.png" alt="Whisker AI">
-                </div>
-
-                <div>
-                    <div class="brand-name">
-                        Whisker AI
-                    </div>
-
-                    <div class="brand-subtitle">
-                        WhiskerHub AI
-                    </div>
-                </div>
-
-            </div>
-
-            <button
-                class="close-sidebar"
-                id="closeSidebar"
-                aria-label="Menüyü kapat"
-            >
-                ×
-            </button>
-
-        </div>
-
-
-        <!-- YENİ SOHBET -->
-
-        <button
-            class="new-chat"
-            id="newChat"
-        >
-            <span class="plus">＋</span>
-            <span>Yeni sohbet</span>
+        <button class="icon-button sidebar-close" id="closeSidebar" aria-label="Menüyü kapat">
+          <svg viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></svg>
         </button>
+      </div>
 
+      <button class="new-chat-button" id="newChat">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Yeni sohbet</span>
+      </button>
 
-        <!-- SOHBETLER -->
+      <div class="history-heading">Sohbet geçmişi</div>
+      <div class="chat-list" id="chatList"></div>
 
-        <div class="chat-history">
-
-            <div class="history-title">
-                Sohbetler
-            </div>
-
-            <div id="chatList"></div>
-
+      <div class="sidebar-bottom">
+        <div class="sidebar-status">
+          <span class="status-dot"></span>
+          <span>Whisker AI</span>
+          <span class="status-label">Hazır</span>
         </div>
-
-
-        <div class="sidebar-bottom">
-
-            <div class="ai-status">
-                <span class="status-dot"></span>
-                Whisker AI
-            </div>
-
-        </div>
-
+      </div>
     </aside>
 
-
-    <div
-        class="sidebar-overlay"
-        id="sidebarOverlay"
-    ></div>
-
-
-    <!-- =========================
-         ANA ALAN
-    ========================== -->
-
     <main class="main">
-
-
-        <!-- HEADER -->
-
-        <header class="header">
-
-            <button
-                class="menu-button"
-                id="menuButton"
-                aria-label="Menüyü aç"
-            >
-                ☰
-            </button>
-
-
-            <div class="header-title">
-
-                <img
-                    src="1.png"
-                    class="header-avatar"
-                    alt="Whisker AI"
-                >
-
-                <div>
-
-                    <div class="header-name">
-                        Whisker AI
-                    </div>
-
-                    <div class="header-subtitle">
-                        WhiskerHub AI
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <button
-                class="header-new-chat"
-                id="headerNewChat"
-                aria-label="Yeni sohbet"
-            >
-                <span class="header-plus">＋</span>
-                <span>Yeni sohbet</span>
-            </button>
-
-        </header>
-
-
-        <!-- =========================
-             CHAT ALANI
-        ========================== -->
-
-        <section
-            class="chat-area"
-            id="chatArea"
-        >
-
-
-            <!-- KARŞILAMA -->
-
-            <div
-                class="welcome"
-                id="welcome"
-            >
-
-                <div class="welcome-icon">
-
-                    <img
-                        src="1.png"
-                        alt="Whisker AI"
-                    >
-
-                </div>
-
-
-                <h1>
-                    Merhaba, ben Whisker AI!
-                </h1>
-
-
-                <p>
-                    WhiskerHub hakkında merak ettiklerini
-                    sorabilir veya benimle sohbet edebilirsin.
-                </p>
-
-
-                <div class="suggestions">
-
-
-                    <button
-                        class="suggestion"
-                        data-message="WhiskerHub nedir?"
-                    >
-                        <span>WhiskerHub nedir?</span>
-                    </button>
-
-
-                    <button
-                        class="suggestion"
-                        data-message="Merhaba!"
-                    >
-                        <span>Merhaba!</span>
-                    </button>
-
-
-                    <button
-                        class="suggestion"
-                        data-message="WhiskerSearch nedir?"
-                    >
-                        <span>WhiskerSearch nedir?</span>
-                    </button>
-
-
-                    <button
-                        class="suggestion"
-                        data-message="Bana yardımcı olabilir misin?"
-                    >
-                        <span>Bana yardımcı olabilir misin?</span>
-                    </button>
-
-
-                </div>
-
-            </div>
-
-
-            <!-- MESAJLAR -->
-
-            <div
-                class="messages"
-                id="messages"
-            ></div>
-
-
-        </section>
-
-
-        <!-- =========================
-             INPUT
-        ========================== -->
-
-        <div class="input-container">
-
-            <div class="input-box">
-
-                <textarea
-                    id="messageInput"
-                    rows="1"
-                    maxlength="500"
-                    autocomplete="off"
-                    spellcheck="true"
-                    placeholder="Whisker AI'ye bir şey sor..."
-                ></textarea>
-
-
-                <button
-                    id="sendButton"
-                    class="send-button"
-                    aria-label="Mesaj gönder"
-                >
-                    <span>➤</span>
-                </button>
-
-            </div>
-
-
-            <div class="input-info">
-                Yapay zeka, yanılabilir. Kişisel bilgi yazma.
-            </div>
-
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button menu-button" id="menuButton" aria-label="Menüyü aç">
+            <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="topbar-title">Whisker AI</div>
         </div>
 
+        <button class="icon-button header-new-chat" id="headerNewChat" aria-label="Yeni sohbet">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </header>
 
+      <section class="chat-area" id="chatArea">
+        <div class="welcome" id="welcome">
+          <img src="1.png" alt="" class="welcome-logo">
+          <h1>Nasıl yardımcı olabilirim?</h1>
+          <p>WhiskerHub hakkında merak ettiklerini sorabilir veya aklına takılan konularda yardım alabilirsin.</p>
+
+          <div class="suggestions">
+            <button class="suggestion" data-message="WhiskerHub nedir?">
+              <span class="suggestion-icon">
+                <svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 3V5Z"/></svg>
+              </span>
+              <span>
+                <strong>WhiskerHub nedir?</strong>
+                <small>Siteyi ve projelerini tanı</small>
+              </span>
+              <svg class="suggestion-arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+
+            <button class="suggestion" data-message="WhiskerHub projelerini anlatır mısın?">
+              <span class="suggestion-icon">
+                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              </span>
+              <span>
+                <strong>Projeleri keşfet</strong>
+                <small>WhiskerHub projeleri hakkında bilgi al</small>
+              </span>
+              <svg class="suggestion-arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+
+            <button class="suggestion" data-message="Merhaba!">
+              <span class="suggestion-icon">
+                <svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.8-3.1A7.5 7.5 0 1 1 20 11.5Z"/></svg>
+              </span>
+              <span>
+                <strong>Bir sohbet başlat</strong>
+                <small>Whisker AI ile konuşmaya başla</small>
+              </span>
+              <svg class="suggestion-arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="messages" id="messages"></div>
+      </section>
+
+      <footer class="composer-area">
+        <div class="composer" id="composer">
+          <textarea
+            id="messageInput"
+            placeholder="Whisker AI'ye mesaj gönder..."
+            rows="1"
+            maxlength="500"
+            aria-label="Mesajını yaz"
+          ></textarea>
+
+          <div class="composer-bottom">
+            <span class="composer-hint">Enter ile gönder · Shift + Enter ile yeni satır</span>
+            <button class="send-button" id="sendButton" aria-label="Mesajı gönder" disabled>
+              <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            </button>
+          </div>
+        </div>
+        <p class="disclaimer">Whisker AI hata yapabilir. Önemli bilgileri kontrol etmeyi unutma.</p>
+      </footer>
     </main>
+  </div>
 
-</div>
-
-
-<!--
-    ARAYÜZ JS
--->
-
-<script src="script.js"></script>
-
+  <script src="script.js"></script>
 </body>
 </html>
