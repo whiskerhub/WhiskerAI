@@ -1,1173 +1,615 @@
-/* =========================================================
-   WHISKER AI
-   ========================================================= */
+// Whisker AI - Frontend
 
 const STORAGE_KEY = "whiskerAI_chats";
+const WORKER_URL = "https://whiskerai.whiskerhub.workers.dev";
 
 let chats = [];
 let currentChatId = null;
 let isGenerating = false;
+let generatingChatId = null;
 
+// DOM
+const sidebar = document.getElementById("sidebar");
+const sidebarOverlay = document.getElementById("sidebarOverlay");
+const closeSidebarButton = document.getElementById("closeSidebar");
+const menuButton = document.getElementById("menuButton");
 
-/* =========================================================
-   ELEMENTLER
-   ========================================================= */
+const chatList = document.getElementById("chatList");
+const messages = document.getElementById("messages");
+const welcome = document.getElementById("welcome");
 
-const chatArea =
-    document.getElementById("chatArea");
+const messageInput = document.getElementById("messageInput");
+const sendButton = document.getElementById("sendButton");
 
-const messagesElement =
-    document.getElementById("messages");
+const newChatButton = document.getElementById("newChat");
+const headerNewChatButton = document.getElementById("headerNewChat");
 
-const welcomeElement =
-    document.getElementById("welcome");
+// Başlat
+document.addEventListener("DOMContentLoaded", () => {
+  loadChats();
+  setupEvents();
 
-const messageInput =
-    document.getElementById("messageInput");
+  if (chats.length > 0) {
+    const latest = [...chats].sort((a, b) => b.updatedAt - a.updatedAt)[0];
+    openChat(latest.id);
+  } else {
+    createNewChat();
+  }
+});
 
-const sendButton =
-    document.getElementById("sendButton");
-
-const chatList =
-    document.getElementById("chatList");
-
-const newChatButton =
-    document.getElementById("newChat");
-
-const headerNewChat =
-    document.getElementById("headerNewChat");
-
-const menuButton =
-    document.getElementById("menuButton");
-
-const closeSidebar =
-    document.getElementById("closeSidebar");
-
-const sidebar =
-    document.getElementById("sidebar");
-
-const sidebarOverlay =
-    document.getElementById("sidebarOverlay");
-
-
-/* =========================================================
-   BAŞLAT
-   ========================================================= */
-
-document.addEventListener(
-    "DOMContentLoaded",
-    () => {
-
-        loadChats();
-
-        if (chats.length === 0) {
-
-            createNewChat();
-
-        } else {
-
-            currentChatId =
-                chats[0].id;
-
-            renderChatList();
-
-            renderCurrentChat();
-        }
-
-        setupEvents();
-    }
-);
-
-
-/* =========================================================
-   STORAGE
-   ========================================================= */
-
+// Sohbetleri yükle
 function loadChats() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
 
-    try {
-
-        const saved =
-            localStorage.getItem(
-                STORAGE_KEY
-            );
-
-        if (saved) {
-
-            chats =
-                JSON.parse(saved);
-
-        }
-
-    } catch (error) {
-
-        console.error(
-            "Sohbetler yüklenemedi:",
-            error
-        );
-
-        chats = [];
+    if (Array.isArray(saved)) {
+      chats = saved.filter(chat =>
+        chat &&
+        typeof chat.id === "string" &&
+        Array.isArray(chat.messages)
+      );
     }
+  } catch (error) {
+    console.error("Sohbet geçmişi yüklenemedi:", error);
+    chats = [];
+  }
 }
 
-
+// Sohbetleri kaydet
 function saveChats() {
-
-    try {
-
-        localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify(chats)
-        );
-
-    } catch (error) {
-
-        console.error(
-            "Sohbetler kaydedilemedi:",
-            error
-        );
-    }
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
+  } catch (error) {
+    console.error("Sohbetler kaydedilemedi:", error);
+  }
 }
 
-
-/* =========================================================
-   YENİ SOHBET
-   ========================================================= */
-
+// Yeni sohbet
 function createNewChat() {
+  const chat = {
+    id: createId(),
+    title: "Yeni sohbet",
+    messages: [],
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
 
-    const chat = {
+  chats.push(chat);
+  currentChatId = chat.id;
 
-        id:
-            Date.now() +
-            "_" +
-            Math.random()
-                .toString(36)
-                .slice(2),
+  saveChats();
+  renderChatList();
+  renderCurrentChat();
+  closeSidebar();
 
-        title:
-            "Yeni sohbet",
-
-        messages: [],
-
-        createdAt:
-            Date.now(),
-
-        updatedAt:
-            Date.now()
-    };
-
-    chats.unshift(chat);
-
-    currentChatId =
-        chat.id;
-
-    saveChats();
-
-    renderChatList();
-
-    renderCurrentChat();
-
-    closeMobileSidebar();
-
-    setTimeout(
-        () => messageInput.focus(),
-        100
-    );
+  messageInput.value = "";
+  updateComposer();
+  messageInput.focus();
 }
 
+// ID oluştur
+function createId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+}
 
-/* =========================================================
-   AKTİF SOHBET
-   ========================================================= */
-
+// Aktif sohbeti bul
 function getCurrentChat() {
-
-    return chats.find(
-        chat =>
-            chat.id ===
-            currentChatId
-    );
+  return chats.find(chat => chat.id === currentChatId);
 }
 
+// Sohbet aç
+function openChat(id) {
+  const chat = chats.find(item => item.id === id);
+  if (!chat) return;
 
-/* =========================================================
-   SOHBET LİSTESİ
-   ========================================================= */
+  currentChatId = id;
+  renderChatList();
+  renderCurrentChat();
+  closeSidebar();
 
-function renderChatList() {
-
-    chatList.innerHTML = "";
-
-    chats.forEach(chat => {
-
-        const item =
-            document.createElement("div");
-
-        item.className =
-            "chat-item" +
-            (
-                chat.id === currentChatId
-                    ? " active"
-                    : ""
-            );
-
-        item.innerHTML = `
-
-            <span class="chat-item-title">
-                ${escapeHTML(chat.title)}
-            </span>
-
-            <button
-                class="delete-chat"
-                data-delete="${chat.id}"
-                aria-label="Sohbeti sil"
-            >
-                ×
-            </button>
-        `;
-
-
-        item.addEventListener(
-            "click",
-            event => {
-
-                if (
-                    event.target.closest(
-                        ".delete-chat"
-                    )
-                ) {
-                    return;
-                }
-
-                currentChatId =
-                    chat.id;
-
-                saveChats();
-
-                renderChatList();
-
-                renderCurrentChat();
-
-                closeMobileSidebar();
-            }
-        );
-
-
-        const deleteButton =
-            item.querySelector(
-                ".delete-chat"
-            );
-
-        deleteButton.addEventListener(
-            "click",
-            event => {
-
-                event.stopPropagation();
-
-                deleteChat(chat.id);
-            }
-        );
-
-
-        chatList.appendChild(item);
-    });
+  messageInput.value = "";
+  updateComposer();
 }
 
-
-/* =========================================================
-   SOHBET SİL
-   ========================================================= */
-
+// Sohbeti sil
 function deleteChat(id) {
+  chats = chats.filter(chat => chat.id !== id);
 
-    chats =
-        chats.filter(
-            chat =>
-                chat.id !== id
-        );
+  if (currentChatId === id) {
+    const latest = [...chats].sort((a, b) => b.updatedAt - a.updatedAt)[0];
 
-
-    if (
-        currentChatId === id
-    ) {
-
-        if (chats.length > 0) {
-
-            currentChatId =
-                chats[0].id;
-
-        } else {
-
-            createNewChat();
-
-            return;
-        }
+    if (latest) {
+      currentChatId = latest.id;
+    } else {
+      currentChatId = null;
     }
+  }
 
+  saveChats();
 
-    saveChats();
-
+  if (!currentChatId) {
+    createNewChat();
+  } else {
     renderChatList();
-
     renderCurrentChat();
+  }
 }
 
+// Sohbet listesini çiz
+function renderChatList() {
+  chatList.innerHTML = "";
 
-/* =========================================================
-   SOHBETİ GÖSTER
-   ========================================================= */
+  const sortedChats = [...chats].sort(
+    (a, b) => b.updatedAt - a.updatedAt
+  );
 
-function renderCurrentChat() {
+  sortedChats.forEach(chat => {
+    const item = document.createElement("div");
+    item.className = "chat-item";
 
-    const chat =
-        getCurrentChat();
-
-    if (!chat) {
-        return;
-    }
-
-
-    messagesElement.innerHTML = "";
-
-
-    if (
-        chat.messages.length === 0
-    ) {
-
-        welcomeElement.style.display =
-            "block";
-
-    } else {
-
-        welcomeElement.style.display =
-            "none";
-
-
-        chat.messages.forEach(
-            message => {
-
-                renderMessage(
-                    message.role,
-                    message.content,
-                    false
-                );
-            }
-        );
-    }
-
-
-    scrollToBottom();
-}
-
-
-/* =========================================================
-   MESAJ GÖSTER
-   ========================================================= */
-
-function renderMessage(
-    role,
-    content,
-    animate = true
-) {
-
-    const message =
-        document.createElement("div");
-
-    message.className =
-        "message " +
-        (
-            role === "user"
-                ? "user"
-                : "ai"
-        );
-
-
-    if (role === "user") {
-
-        message.innerHTML = `
-
-            <div class="message-content">
-
-                <div>
-
-                    <div class="message-bubble">${escapeHTML(content)}</div>
-
-                </div>
-
-            </div>
-        `;
-
-    } else {
-
-        message.innerHTML = `
-
-            <div class="message-content">
-
-                <div class="ai-avatar">
-
-                    <img
-                        src="1.png"
-                        alt="Whisker AI"
-                    >
-
-                </div>
-
-
-                <div>
-
-                    <div class="message-bubble">${formatAIText(content)}</div>
-
-
-                    <div class="message-actions">
-
-                        <button class="copy-button">
-                            Kopyala
-                        </button>
-
-                    </div>
-
-                </div>
-
-            </div>
-        `;
-
-
-        const copyButton =
-            message.querySelector(
-                ".copy-button"
-            );
-
-
-        copyButton.addEventListener(
-            "click",
-            async () => {
-
-                try {
-
-                    await navigator.clipboard
-                        .writeText(content);
-
-                    copyButton.textContent =
-                        "Kopyalandı";
-
-                    setTimeout(
-                        () => {
-                            copyButton.textContent =
-                                "Kopyala";
-                        },
-                        1500
-                    );
-
-                } catch {
-
-                    copyButton.textContent =
-                        "Kopyalanamadı";
-                }
-            }
-        );
-    }
-
-
-    messagesElement.appendChild(
-        message
-    );
-
-
-    if (!animate) {
-
-        message.style.animation =
-            "none";
-    }
-}
-
-
-/* =========================================================
-   MESAJ GÖNDER
-   ========================================================= */
-
-async function sendMessage(
-    customText = null
-) {
-
-    if (isGenerating) {
-        return;
-    }
-
-
-    const message =
-        customText !== null
-            ? customText.trim()
-            : messageInput.value.trim();
-
-
-    if (!message) {
-        return;
-    }
-
-
-    const chat =
-        getCurrentChat();
-
-
-    if (!chat) {
-        return;
-    }
-
-
-    isGenerating = true;
-
-
-    welcomeElement.style.display =
-        "none";
-
-
-    /* USER */
-
-    chat.messages.push({
-
-        role:
-            "user",
-
-        content:
-            message,
-
-        time:
-            Date.now()
-    });
-
-
-    if (
-        chat.title ===
-        "Yeni sohbet"
-    ) {
-
-        chat.title =
-            createChatTitle(message);
-    }
-
-
-    chat.updatedAt =
-        Date.now();
-
-
-    saveChats();
-
-
-    renderMessage(
-        "user",
-        message
-    );
-
-
-    messageInput.value =
-        "";
-
-    autoResize();
-
-    renderChatList();
-
-    scrollToBottom();
-
-
-    /* TYPING */
-
-    const typing =
-        createTypingIndicator();
-
-    messagesElement.appendChild(
-        typing
-    );
-
-    scrollToBottom();
-
-
-    /* CEVAP */
-
-    let answer;
-    let hata = false;
-
-    try {
-
-        answer =
-            await getAIResponse(chat);
-
-    } catch (error) {
-
-        console.error(error);
-
-        hata = true;
-
-        answer =
-            "Şu an cevap veremiyorum, biraz sonra yine dene.";
-    }
-
-
-    typing.remove();
-
-
-    /* Beklerken başka sohbete geçildiyse ekrana yazma */
     if (chat.id === currentChatId) {
-
-        renderMessage(
-            "ai",
-            answer
-        );
+      item.classList.add("active");
     }
 
+    const title = document.createElement("span");
+    title.className = "chat-item-title";
+    title.textContent = chat.title || "Yeni sohbet";
 
-    chat.messages.push({
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "delete-chat";
+    deleteButton.type = "button";
+    deleteButton.setAttribute("aria-label", "Sohbeti sil");
 
-        role:
-            "assistant",
-
-        content:
-            answer,
-
-        hata,
-
-        time:
-            Date.now()
-    });
-
-
-    chat.updatedAt =
-        Date.now();
-
-
-    saveChats();
-
-
-    isGenerating = false;
-
-    scrollToBottom();
-}
-
-
-/* =========================================================
-   AI CEVABI (Cloudflare Worker)
-   ========================================================= */
-
-const WORKER_ADRESI =
-    "https://whiskerai.whiskerhub.workers.dev";
-
-
-async function getAIResponse(chat) {
-
-    const mesajlar =
-        chat.messages
-            .filter(m => !m.hata)
-            .slice(-6)
-            .map(m => ({ role: m.role, content: m.content }));
-
-    const r =
-        await fetch(WORKER_ADRESI, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ mesajlar })
-        });
-
-    const veri =
-        await r.json();
-
-    if (!r.ok) {
-        throw new Error(veri.hata);
-    }
-
-    return veri.cevap;
-}
-
-
-/* =========================================================
-   TYPING
-   ========================================================= */
-
-function createTypingIndicator() {
-
-    const message =
-        document.createElement(
-            "div"
-        );
-
-    message.className =
-        "message ai";
-
-
-    message.innerHTML = `
-
-        <div class="message-content">
-
-            <div class="ai-avatar">
-
-                <img
-                    src="1.png"
-                    alt="Whisker AI"
-                >
-
-            </div>
-
-
-            <div>
-
-                <div class="message-bubble">
-
-                    <div class="typing">
-
-                        <span></span>
-                        <span></span>
-                        <span></span>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
+    deleteButton.innerHTML = `
+      <svg viewBox="0 0 24 24">
+        <path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/>
+      </svg>
     `;
 
+    item.addEventListener("click", () => {
+      openChat(chat.id);
+    });
 
-    return message;
+    deleteButton.addEventListener("click", event => {
+      event.stopPropagation();
+      deleteChat(chat.id);
+    });
+
+    item.append(title, deleteButton);
+    chatList.appendChild(item);
+  });
 }
 
+// Aktif sohbeti çiz
+function renderCurrentChat() {
+  const chat = getCurrentChat();
 
-/* =========================================================
-   SOHBET BAŞLIĞI
-   ========================================================= */
+  messages.innerHTML = "";
 
-function createChatTitle(
-    message
-) {
+  if (!chat || chat.messages.length === 0) {
+    welcome.style.display = "block";
+    return;
+  }
 
-    let title =
-        message
-            .replace(
-                /\s+/g,
-                " "
-            )
-            .trim();
+  welcome.style.display = "none";
 
+  chat.messages.forEach(message => {
+    appendMessage(message.role, message.content);
+  });
 
-    if (
-        title.length > 30
-    ) {
+  if (isGenerating && generatingChatId === currentChatId) {
+    showTypingIndicator();
+  }
 
-        title =
-            title.substring(
-                0,
-                30
-            ) +
-            "...";
-    }
-
-
-    return (
-        title ||
-        "Yeni sohbet"
-    );
+  scrollToBottom();
 }
 
+// Mesaj ekle
+function appendMessage(role, content) {
+  const message = document.createElement("div");
+  message.className = `message ${role}`;
 
-/* =========================================================
-   NORMALIZE
-   ========================================================= */
+  if (role === "user") {
+    const bubble = document.createElement("div");
+    bubble.className = "message-bubble";
+    bubble.textContent = content;
 
-function normalizeText(
-    text
-) {
+    message.appendChild(bubble);
+  } else {
+    const label = document.createElement("div");
+    label.className = "message-label";
 
-    return text
-        .toLocaleLowerCase(
-            "tr-TR"
-        )
-        .replace(
-            /[.,!?;:()[\]{}"'“”‘’]/g,
-            " "
-        )
-        .replace(
-            /\s+/g,
-            " "
-        )
-        .trim();
+    const avatar = document.createElement("img");
+    avatar.className = "message-avatar";
+    avatar.src = "1.png";
+    avatar.alt = "";
+
+    const name = document.createElement("span");
+    name.textContent = "Whisker AI";
+
+    label.append(avatar, name);
+
+    const bubble = document.createElement("div");
+    bubble.className = "message-bubble";
+
+    const contentElement = document.createElement("div");
+    contentElement.className = "message-content";
+    contentElement.innerHTML = formatAIText(content);
+
+    bubble.appendChild(contentElement);
+
+    const actions = document.createElement("div");
+    actions.className = "message-actions";
+
+    const copyButton = document.createElement("button");
+    copyButton.className = "message-action";
+    copyButton.type = "button";
+    copyButton.setAttribute("aria-label", "Yanıtı kopyala");
+    copyButton.title = "Kopyala";
+
+    copyButton.innerHTML = `
+      <svg viewBox="0 0 24 24">
+        <rect x="8" y="8" width="12" height="12" rx="2"/>
+        <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
+      </svg>
+    `;
+
+    copyButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(content);
+        copyButton.title = "Kopyalandı";
+        copyButton.innerHTML = "✓";
+
+        setTimeout(() => {
+          copyButton.title = "Kopyala";
+          copyButton.innerHTML = `
+            <svg viewBox="0 0 24 24">
+              <rect x="8" y="8" width="12" height="12" rx="2"/>
+              <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
+            </svg>
+          `;
+        }, 1500);
+      } catch {
+        copyButton.title = "Kopyalanamadı";
+      }
+    });
+
+    actions.appendChild(copyButton);
+    message.append(label, bubble, actions);
+  }
+
+  messages.appendChild(message);
 }
 
-
-/* =========================================================
-   ANLAMSIZ KELİMELER
-   ========================================================= */
-
-function getMeaningfulWords(
-    text
-) {
-
-    const stopWords =
-        new Set([
-
-            "bir",
-            "bu",
-            "şu",
-            "ne",
-            "nedir",
-            "nasıl",
-            "nasil",
-            "mi",
-            "mı",
-            "mu",
-            "mü",
-            "ve",
-            "ile",
-            "için",
-            "icin",
-            "de",
-            "da",
-            "ben",
-            "sen",
-            "bana",
-            "bunu",
-            "hakkında",
-            "hakkinda",
-            "olan",
-            "olarak",
-            "şey",
-            "şeyi",
-            "şeyler"
-        ]);
-
-
-    return text
-        .split(" ")
-        .filter(
-            word =>
-                word.length > 1 &&
-                !stopWords.has(
-                    word
-                )
-        );
-}
-
-
-/* =========================================================
-   PHRASE
-   ========================================================= */
-
-function containsPhrase(
-    text,
-    phrases
-) {
-
-    return phrases.some(
-        phrase => {
-
-            return (
-                text === phrase ||
-
-                text.includes(
-                    " " + phrase
-                ) ||
-
-                text.startsWith(
-                    phrase + " "
-                )
-            );
-        }
-    );
-}
-
-
-/* =========================================================
-   HTML FORMAT
-   ========================================================= */
-
-
-function formatAIText(text) {
-
-    let safeText = escapeHTML(text);
-
-    const links = {
-        "https://whiskerhub.github.io": "WhiskerHub",
-        "https://whiskerhub.github.io/WhiskerSearch": "WhiskerSearch",
-        "https://whiskerhub.github.io/WhiskerShop": "WhiskerShop",
-        "https://whiskerhub.github.io/WhiskerAI": "WhiskerAI"
+// HTML güvenliği
+function escapeHTML(text) {
+  return String(text).replace(/[&<>"']/g, character => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
     };
 
-    const savedLinks = [];
-
-    function saveLink(html) {
-        const token = `WHISKERLINKPLACEHOLDER${savedLinks.length}END`;
-        savedLinks.push(html);
-        return token;
-    }
-
-    function createLink(url, label = url) {
-        const safeUrl = url.startsWith("www.") ? "https://" + url : url;
-
-        return '<a class="ai-link" href="' +
-            safeUrl +
-            '" target="_blank" rel="noopener noreferrer">' +
-            label +
-            '</a>';
-    }
-
-    // Özel WhiskerHub bağlantıları
-    Object.keys(links).forEach(url => {
-        const escapedUrl = url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-        safeText = safeText.replace(
-            new RegExp(escapedUrl, "g"),
-            () => saveLink(createLink(url, links[url]))
-        );
-    });
-
-    // Markdown bağlantıları
-    safeText = safeText.replace(
-        /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-        (match, label, url) => saveLink(createLink(url, label))
-    );
-
-    // Normal URL bağlantıları
-    safeText = safeText.replace(
-        /https?:\/\/[^\s<]+|www\.[^\s<]+/g,
-        match => {
-            const url = match.replace(/[.,!?;:)\]}]+$/g, "");
-            const punctuation = match.slice(url.length);
-
-            if (!url) return match;
-
-            return saveLink(createLink(url)) + punctuation;
-        }
-    );
-
-    // Satır atlamaları
-    safeText = safeText.replace(/\n/g, "<br>");
-
-    // Bağlantıları yerine yerleştir
-    savedLinks.forEach((html, index) => {
-        safeText = safeText.replace(
-            `WHISKERLINKPLACEHOLDER${index}END`,
-            html
-        );
-    });
-
-    return safeText;
+    return entities[character];
+  });
 }
 
+// Basit metin biçimlendirme
+function formatAIText(text) {
+  let safe = escapeHTML(text);
 
+  // Kod blokları
+  const codeBlocks = [];
 
-/* =========================================================
-   HTML ESCAPE
-   ========================================================= */
+  safe = safe.replace(/```([\w-]*)\n?([\s\S]*?)```/g, (_, language, code) => {
+    const index = codeBlocks.length;
+    codeBlocks.push(
+      `<pre><code>${code.trim()}</code></pre>`
+    );
+    return `%%CODE_BLOCK_${index}%%`;
+  });
 
-function escapeHTML(
-    text
-) {
+  // Satır içi kod
+  safe = safe.replace(/`([^`]+)`/g, "<code>$1</code>");
 
-    const div =
-        document.createElement(
-            "div"
-        );
+  // Kalın yazı
+  safe = safe.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
 
-    div.textContent =
-        text;
+  // İtalik yazı
+  safe = safe.replace(/\*(.*?)\*/g, "<em>$1</em>");
 
-    return div.innerHTML;
+  // Başlıklar
+  safe = safe.replace(/^### (.+)$/gm, "<h3>$1</h3>");
+  safe = safe.replace(/^## (.+)$/gm, "<h2>$1</h2>");
+  safe = safe.replace(/^# (.+)$/gm, "<h2>$1</h2>");
+
+  // Listeler
+  safe = safe.replace(/^\s*[-•] (.+)$/gm, "<li>$1</li>");
+  safe = safe.replace(/(<li>[\s\S]*?<\/li>)/g, "<ul>$1</ul>");
+  safe = safe.replace(/<\/ul>\s*<ul>/g, "");
+
+  // Linkler
+  safe = safe.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
+  );
+
+  safe = safe.replace(
+    /(^|[\s>])(https?:\/\/[^\s<]+)/g,
+    '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>'
+  );
+
+  // Paragraflar
+  const lines = safe.split("\n");
+  let result = "";
+  let paragraph = [];
+
+  function flushParagraph() {
+    if (paragraph.length) {
+      result += `<p>${paragraph.join("<br>")}</p>`;
+      paragraph = [];
+    }
+  }
+
+  for (const line of lines) {
+    if (!line.trim()) {
+      flushParagraph();
+      continue;
+    }
+
+    if (
+      line.startsWith("<h2>") ||
+      line.startsWith("<h3>") ||
+      line.startsWith("<ul>") ||
+      line.startsWith("<li>") ||
+      line.startsWith("%%CODE_BLOCK_")
+    ) {
+      flushParagraph();
+      result += line;
+    } else {
+      paragraph.push(line);
+    }
+  }
+
+  flushParagraph();
+
+  // Kod bloklarını geri koy
+  result = result.replace(/%%CODE_BLOCK_(\d+)%%/g, (_, index) => {
+    return codeBlocks[Number(index)] || "";
+  });
+
+  return result;
 }
 
+// Yazıyor göstergesi
+function showTypingIndicator() {
+  removeTypingIndicator();
 
-/* =========================================================
-   SCROLL
-   ========================================================= */
+  const container = document.createElement("div");
+  container.className = "message assistant";
+  container.id = "typingIndicator";
 
+  const label = document.createElement("div");
+  label.className = "message-label";
+
+  const avatar = document.createElement("img");
+  avatar.className = "message-avatar";
+  avatar.src = "1.png";
+  avatar.alt = "";
+
+  const name = document.createElement("span");
+  name.textContent = "Whisker AI";
+
+  label.append(avatar, name);
+
+  const indicator = document.createElement("div");
+  indicator.className = "typing-indicator";
+  indicator.innerHTML = "<span></span><span></span><span></span>";
+
+  container.append(label, indicator);
+  messages.appendChild(container);
+
+  scrollToBottom();
+}
+
+function removeTypingIndicator() {
+  document.getElementById("typingIndicator")?.remove();
+}
+
+// Mesaj gönder
+async function sendMessage(customMessage = null) {
+  if (isGenerating) return;
+
+  const text = (customMessage ?? messageInput.value).trim();
+  if (!text) return;
+
+  let chat = getCurrentChat();
+
+  if (!chat) {
+    createNewChat();
+    chat = getCurrentChat();
+  }
+
+  if (!chat) return;
+
+  const targetChatId = chat.id;
+
+  chat.messages.push({
+    role: "user",
+    content: text
+  });
+
+  if (chat.messages.length === 1) {
+    chat.title = createTitle(text);
+  }
+
+  chat.updatedAt = Date.now();
+
+  saveChats();
+  renderChatList();
+
+  welcome.style.display = "none";
+
+  if (targetChatId === currentChatId) {
+    appendMessage("user", text);
+    scrollToBottom();
+  }
+
+  messageInput.value = "";
+  updateComposer();
+
+  isGenerating = true;
+  generatingChatId = targetChatId;
+  updateSendButton();
+
+  if (targetChatId === currentChatId) {
+    showTypingIndicator();
+  }
+
+  try {
+    const answer = await getAIResponse(chat);
+
+    chat.messages.push({
+      role: "assistant",
+      content: answer
+    });
+
+    chat.updatedAt = Date.now();
+    saveChats();
+  } catch (error) {
+    console.error("Whisker AI hatası:", error);
+
+    chat.messages.push({
+      role: "assistant",
+      content: "Şu anda yanıt oluştururken bir sorun oluştu. Biraz sonra tekrar deneyebilir misin?"
+    });
+
+    chat.updatedAt = Date.now();
+    saveChats();
+  } finally {
+    isGenerating = false;
+    generatingChatId = null;
+    updateSendButton();
+
+    if (currentChatId === targetChatId) {
+      removeTypingIndicator();
+      renderCurrentChat();
+    }
+
+    renderChatList();
+  }
+}
+
+// Cloudflare Worker isteği
+async function getAIResponse(chat) {
+  const mesajlar = chat.messages
+    .slice(-6)
+    .map(message => ({
+      role: message.role,
+      content: message.content
+    }));
+
+  const response = await fetch(WORKER_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ mesajlar })
+  });
+
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("Sunucudan geçersiz yanıt alındı.");
+  }
+
+  if (!response.ok) {
+    throw new Error(data?.hata || "Sunucu isteği başarısız.");
+  }
+
+  if (!data.cevap || typeof data.cevap !== "string") {
+    throw new Error("Model boş yanıt döndürdü.");
+  }
+
+  return data.cevap.trim();
+}
+
+// Sohbet başlığı
+function createTitle(text) {
+  const cleaned = text.replace(/\s+/g, " ").trim();
+
+  if (cleaned.length <= 30) {
+    return cleaned;
+  }
+
+  return cleaned.slice(0, 30).trim() + "...";
+}
+
+// Mesaj alanını düzenle
+function updateComposer() {
+  messageInput.style.height = "auto";
+  messageInput.style.height = Math.min(messageInput.scrollHeight, 180) + "px";
+
+  sendButton.disabled = !messageInput.value.trim() || isGenerating;
+}
+
+// Gönderme düğmesi
+function updateSendButton() {
+  sendButton.disabled = !messageInput.value.trim() || isGenerating;
+}
+
+// En alta kaydır
 function scrollToBottom() {
-
-    requestAnimationFrame(
-        () => {
-
-            chatArea.scrollTo({
-
-                top:
-                    chatArea.scrollHeight,
-
-                behavior:
-                    "smooth"
-            });
-        }
-    );
+  requestAnimationFrame(() => {
+    const chatArea = document.getElementById("chatArea");
+    chatArea.scrollTop = chatArea.scrollHeight;
+  });
 }
 
-
-/* =========================================================
-   BEKLE
-   ========================================================= */
-
-function sleep(ms) {
-
-    return new Promise(
-        resolve =>
-            setTimeout(
-                resolve,
-                ms
-            )
-    );
+// Mobil menüyü aç
+function openSidebar() {
+  sidebar.classList.add("open");
+  sidebarOverlay.classList.add("visible");
 }
 
-
-/* =========================================================
-   TEXTAREA BOYUTU
-   ========================================================= */
-
-function autoResize() {
-
-    messageInput.style.height =
-        "auto";
-
-    messageInput.style.height =
-        Math.min(
-            messageInput.scrollHeight,
-            140
-        ) +
-        "px";
+// Mobil menüyü kapat
+function closeSidebar() {
+  sidebar.classList.remove("open");
+  sidebarOverlay.classList.remove("visible");
 }
 
-
-/* =========================================================
-   EVENTLER
-   ========================================================= */
-
+// Olaylar
 function setupEvents() {
+  sendButton.addEventListener("click", () => {
+    sendMessage();
+  });
 
+  messageInput.addEventListener("input", updateComposer);
 
-    /* GÖNDER */
+  messageInput.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      sendMessage();
+    }
+  });
 
-    sendButton.addEventListener(
-        "click",
-        () =>
-            sendMessage()
-    );
+  newChatButton.addEventListener("click", createNewChat);
+  headerNewChatButton.addEventListener("click", createNewChat);
 
+  menuButton.addEventListener("click", openSidebar);
+  closeSidebarButton.addEventListener("click", closeSidebar);
+  sidebarOverlay.addEventListener("click", closeSidebar);
 
-    /* ENTER */
+  document.querySelectorAll(".suggestion").forEach(button => {
+    button.addEventListener("click", () => {
+      const message = button.dataset.message;
+      if (message) sendMessage(message);
+    });
+  });
 
-    messageInput.addEventListener(
-        "keydown",
-        event => {
-
-            if (
-                event.key ===
-                    "Enter" &&
-                !event.shiftKey
-            ) {
-
-                event.preventDefault();
-
-                sendMessage();
-            }
-        }
-    );
-
-
-    /* RESIZE */
-
-    messageInput.addEventListener(
-        "input",
-        autoResize
-    );
-
-
-    /* YENİ SOHBET */
-
-    newChatButton.addEventListener(
-        "click",
-        createNewChat
-    );
-
-
-    headerNewChat.addEventListener(
-        "click",
-        createNewChat
-    );
-
-
-    /* ÖNERİLER */
-
-    document
-        .querySelectorAll(
-            ".suggestion"
-        )
-        .forEach(
-            button => {
-
-                button.addEventListener(
-                    "click",
-                    () => {
-
-                        sendMessage(
-                            button.dataset
-                                .message
-                        );
-                    }
-                );
-            }
-        );
-
-
-    /* MOBİL MENÜ */
-
-    menuButton.addEventListener(
-        "click",
-        openMobileSidebar
-    );
-
-
-    closeSidebar.addEventListener(
-        "click",
-        closeMobileSidebar
-    );
-
-
-    sidebarOverlay.addEventListener(
-        "click",
-        closeMobileSidebar
-    );
-
-
-    /* MOBİL KLAVYE */
-
-    messageInput.addEventListener(
-        "focus",
-        () => {
-
-            setTimeout(
-                scrollToBottom,
-                250
-            );
-        }
-    );
-}
-
-
-/* =========================================================
-   MOBİL SIDEBAR
-   ========================================================= */
-
-function openMobileSidebar() {
-
-    sidebar.classList.add(
-        "open"
-    );
-
-    sidebarOverlay.classList.add(
-        "visible"
-    );
-}
-
-
-function closeMobileSidebar() {
-
-    sidebar.classList.remove(
-        "open"
-    );
-
-    sidebarOverlay.classList.remove(
-        "visible"
-    );
+  updateComposer();
 }
