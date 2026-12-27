@@ -214,10 +214,6 @@ function renderChatList() {
 
         item.innerHTML = `
 
-            <span class="chat-item-icon">
-                💬
-            </span>
-
             <span class="chat-item-title">
                 ${escapeHTML(chat.title)}
             </span>
@@ -395,9 +391,7 @@ function renderMessage(
 
                 <div>
 
-                    <div class="message-bubble">
-                        ${escapeHTML(content)}
-                    </div>
+                    <div class="message-bubble">${escapeHTML(content)}</div>
 
                 </div>
 
@@ -422,9 +416,7 @@ function renderMessage(
 
                 <div>
 
-                    <div class="message-bubble">
-                        ${formatAIText(content)}
-                    </div>
+                    <div class="message-bubble">${formatAIText(content)}</div>
 
 
                     <div class="message-actions">
@@ -457,7 +449,7 @@ function renderMessage(
                         .writeText(content);
 
                     copyButton.textContent =
-                        "Kopyalandı ✓";
+                        "Kopyalandı";
 
                     setTimeout(
                         () => {
@@ -592,23 +584,36 @@ async function sendMessage(
 
     /* CEVAP */
 
-    await sleep(
-        450 +
-        Math.random() * 650
-    );
+    let answer;
+    let hata = false;
+
+    try {
+
+        answer =
+            await getAIResponse(chat);
+
+    } catch (error) {
+
+        console.error(error);
+
+        hata = true;
+
+        answer =
+            "Şu an cevap veremiyorum, biraz sonra yine dene.";
+    }
 
 
     typing.remove();
 
 
-    const answer =
-        getAIResponse(message);
+    /* Beklerken başka sohbete geçildiyse ekrana yazma */
+    if (chat.id === currentChatId) {
 
-
-    renderMessage(
-        "ai",
-        answer
-    );
+        renderMessage(
+            "ai",
+            answer
+        );
+    }
 
 
     chat.messages.push({
@@ -618,6 +623,8 @@ async function sendMessage(
 
         content:
             answer,
+
+        hata,
 
         time:
             Date.now()
@@ -638,408 +645,36 @@ async function sendMessage(
 
 
 /* =========================================================
-   AI CEVABI
+   AI CEVABI (Cloudflare Worker)
    ========================================================= */
 
-function getAIResponse(
-    userMessage
-) {
-
-    const normalized =
-        normalizeText(
-            userMessage
-        );
+const WORKER_ADRESI =
+    "https://whiskerai.whiskerhub.workers.dev";
 
 
-    /* GÜNLÜK KONUŞMA */
+async function getAIResponse(chat) {
 
-    const casual =
-        getCasualResponse(
-            normalized
-        );
+    const mesajlar =
+        chat.messages
+            .filter(m => !m.hata)
+            .slice(-6)
+            .map(m => ({ role: m.role, content: m.content }));
 
+    const r =
+        await fetch(WORKER_ADRESI, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mesajlar })
+        });
 
-    if (casual) {
-        return casual;
+    const veri =
+        await r.json();
+
+    if (!r.ok) {
+        throw new Error(veri.hata);
     }
 
-
-    /* VERİ DOSYASI */
-
-    if (
-        typeof whiskerAIData ===
-            "undefined" ||
-        !Array.isArray(
-            whiskerAIData
-        )
-    ) {
-
-        return (
-            "Whisker AI bilgi tabanına " +
-            "şu anda erişemiyor. 🐱"
-        );
-    }
-
-
-    const match =
-        findBestMatch(
-            userMessage
-        );
-
-
-    if (match) {
-
-        return match.output;
-    }
-
-
-    return getFallbackResponse();
-}
-
-
-/* =========================================================
-   EN UYGUN EŞLEŞME
-   ========================================================= */
-
-function findBestMatch(
-    userMessage
-) {
-
-    const userWords =
-        getMeaningfulWords(
-            normalizeText(
-                userMessage
-            )
-        );
-
-
-    if (
-        userWords.length === 0
-    ) {
-        return null;
-    }
-
-
-    let bestItem = null;
-
-    let bestScore = 0;
-
-
-    for (
-        const item
-        of whiskerAIData
-    ) {
-
-        if (
-            !item ||
-            typeof item.instruction !==
-                "string" ||
-            typeof item.output !==
-                "string"
-        ) {
-
-            continue;
-        }
-
-
-        const instruction =
-            normalizeText(
-                item.instruction
-            );
-
-
-        const instructionWords =
-            getMeaningfulWords(
-                instruction
-            );
-
-
-        if (
-            instructionWords.length === 0
-        ) {
-
-            continue;
-        }
-
-
-        let matchedWords = 0;
-
-
-        userWords.forEach(
-            word => {
-
-                if (
-                    instructionWords
-                        .includes(word)
-                ) {
-
-                    matchedWords++;
-                }
-            }
-        );
-
-
-        let score =
-            matchedWords /
-            Math.max(
-                userWords.length,
-                instructionWords.length
-            );
-
-
-        /* TAM CÜMLE */
-
-        if (
-            instruction ===
-            normalizeText(
-                userMessage
-            )
-        ) {
-
-            score += 2;
-        }
-
-
-        /* İÇEREN CÜMLE */
-
-        if (
-            instruction.includes(
-                normalizeText(
-                    userMessage
-                )
-            )
-        ) {
-
-            score += 1;
-        }
-
-
-        /* UZUN ANLAMLI KELİMELER */
-
-        userWords.forEach(
-            word => {
-
-                if (
-                    word.length >= 5 &&
-                    instruction.includes(
-                        word
-                    )
-                ) {
-
-                    score += .08;
-                }
-            }
-        );
-
-
-        if (
-            score > bestScore
-        ) {
-
-            bestScore =
-                score;
-
-            bestItem =
-                item;
-        }
-    }
-
-
-    if (
-        bestScore < .25
-    ) {
-
-        return null;
-    }
-
-
-    return bestItem;
-}
-
-
-/* =========================================================
-   GÜNLÜK SELAMLAŞMA
-   ========================================================= */
-
-function getCasualResponse(
-    text
-) {
-
-    const greetings = [
-
-        "merhaba",
-        "selam",
-        "hey",
-        "hello",
-        "hi",
-        "sa",
-        "s a",
-        "günaydın",
-        "iyi sabahlar",
-        "iyi akşamlar",
-        "iyi geceler"
-    ];
-
-
-    const howAreYou = [
-
-        "nasılsın",
-        "nasilsin",
-        "iyi misin",
-        "naber",
-        "ne haber",
-        "nasıl gidiyor",
-        "nasıl gidiyo"
-    ];
-
-
-    const thanks = [
-
-        "teşekkürler",
-        "teşekkür ederim",
-        "sağ ol",
-        "sag ol",
-        "eyvallah",
-        "çok teşekkürler"
-    ];
-
-
-    const goodbye = [
-
-        "görüşürüz",
-        "gorusuruz",
-        "hoşça kal",
-        "hosca kal",
-        "bay bay",
-        "bye",
-        "bb"
-    ];
-
-
-    if (
-        containsPhrase(
-            text,
-            greetings
-        )
-    ) {
-
-        if (
-            text.includes(
-                "günaydın"
-            )
-        ) {
-
-            return (
-                "Günaydın! ☀️ " +
-                "Bugün sana nasıl yardımcı olabilirim?"
-            );
-        }
-
-
-        if (
-            text.includes(
-                "iyi akşamlar"
-            )
-        ) {
-
-            return (
-                "İyi akşamlar! 🌙 " +
-                "Nasıl yardımcı olabilirim?"
-            );
-        }
-
-
-        if (
-            text.includes(
-                "iyi geceler"
-            )
-        ) {
-
-            return (
-                "İyi geceler! 🌙 " +
-                "Umarım güzel bir gün geçirirsin."
-            );
-        }
-
-
-        return (
-            "Merhaba! 👋 " +
-            "Sana nasıl yardımcı olabilirim?"
-        );
-    }
-
-
-    if (
-        containsPhrase(
-            text,
-            howAreYou
-        )
-    ) {
-
-        return (
-            "Gayet iyiyim! ✨ " +
-            "WhiskerHub hakkında konuşmaya hazırım. " +
-            "Sen nasılsın?"
-        );
-    }
-
-
-    if (
-        containsPhrase(
-            text,
-            thanks
-        )
-    ) {
-
-        return (
-            "Rica ederim! ✨ " +
-            "Başka bir konuda yardıma ihtiyacın olursa buradayım."
-        );
-    }
-
-
-    if (
-        containsPhrase(
-            text,
-            goodbye
-        )
-    ) {
-
-        return (
-            "Görüşürüz! 👋 " +
-            "Tekrar beklerim."
-        );
-    }
-
-
-    return null;
-}
-
-
-/* =========================================================
-   BULAMADIĞINDA
-   ========================================================= */
-
-function getFallbackResponse() {
-
-    const responses = [
-
-        "Hmm, bunu bilgi tabanımda bulamadım. 🐱",
-
-        "Bu konuda henüz bir bilgim yok gibi görünüyor. 🤔",
-
-        "Bununla ilgili bilgi tabanında yeterli bir bilgi bulamadım.",
-
-        "Bu soruyu henüz cevaplayamıyorum. Başka bir şekilde sormayı deneyebilirsin!"
-    ];
-
-
-    return responses[
-        Math.floor(
-            Math.random() *
-            responses.length
-        )
-    ];
+    return veri.cevap;
 }
 
 
@@ -1249,10 +884,10 @@ function formatAIText(text) {
     let safeText = escapeHTML(text);
 
     const links = {
-        "https://whiskerhub.github.io": "🐾 WhiskerHub",
-        "https://whiskerhub.github.io/WhiskerSearch": "🔎 WhiskerSearch",
-        "https://whiskerhub.github.io/WhiskerShop": "🛒 WhiskerShop",
-        "https://whiskerhub.github.io/WhiskerAI": "🤖 WhiskerAI"
+        "https://whiskerhub.github.io": "WhiskerHub",
+        "https://whiskerhub.github.io/WhiskerSearch": "WhiskerSearch",
+        "https://whiskerhub.github.io/WhiskerShop": "WhiskerShop",
+        "https://whiskerhub.github.io/WhiskerAI": "WhiskerAI"
     };
 
     const savedLinks = [];
