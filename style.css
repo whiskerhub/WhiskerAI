@@ -835,3 +835,30 @@ button {
     font-size: 12.5px;
   }
 }
+
+/* 16px altı yazıda iPhone mesaj kutusuna yakınlaştırır */
+.composer textarea {
+  font-size: 16px;
+}
+
+/* Baloncuk penceresinde kapatma düğmesi "yeni sohbet" düğmesine binmesin */
+.embedded .topbar {
+  padding-right: 58px;
+}
+
+/* Renk: düzen aynı, ana sayfanın gökyüzü mavisi */
+.sidebar { background: #e3f1fa; border-right-color: #c9e2f2; }
+.topbar { background: #80c9ee; border-bottom-color: #5fb2dd; }
+.topbar-title, .topbar .icon-button { color: #102f45; }
+.topbar .icon-button:hover { background: #ffffff80; }
+.app, .main, .composer-area { background: #f5fafd; }
+.new-chat-button, .new-chat-button:hover { background: #267ec2; border-color: #267ec2; color: #fff; }
+.chat-item:hover, .chat-item.active { background: #c9e4f5; }
+.suggestion { border-color: #cfe5f4; }
+.suggestion:hover { border-color: #267ec2; background: #fff; }
+.suggestion-icon { background: #dff0fb; color: #267ec2; }
+.message.user .message-bubble { background: #267ec2; border-color: #267ec2; color: #fff; }
+.composer { border-color: #a9d3ee; }
+.composer:focus-within { border-color: #267ec2; }
+.send-button, .send-button:hover:not(:disabled) { background: #267ec2; color: #fff; }
+.send-button:disabled { background: #dbe9f3; color: #8aa6ba; }
