@@ -841,13 +841,8 @@ button {
   font-size: 16px;
 }
 
-/* Gizli pencerede yüklenince boş yazı kutusu dev boyuta çıkıyordu */
-.composer textarea:placeholder-shown {
-  height: 32px !important;
-}
-
-/* Baloncuk penceresinin kapatma düğmesine yer */
-.topbar {
+/* Baloncuk penceresinde kapatma düğmesi "yeni sohbet" düğmesine binmesin */
+.embedded .topbar {
   padding-right: 58px;
 }
 
