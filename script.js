@@ -234,7 +234,7 @@ function appendMessage(role, content) {
 
     const avatar = document.createElement("img");
     avatar.className = "message-avatar";
-    avatar.src = "1.png";
+    avatar.src = "logo.png";
     avatar.alt = "";
 
     const name = document.createElement("span");
@@ -409,7 +409,7 @@ function showTypingIndicator() {
 
   const avatar = document.createElement("img");
   avatar.className = "message-avatar";
-  avatar.src = "1.png";
+  avatar.src = "logo.png";
   avatar.alt = "";
 
   const name = document.createElement("span");

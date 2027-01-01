@@ -867,3 +867,11 @@ button {
 .composer textarea:placeholder-shown {
   height: 32px !important;
 }
+
+/* Arka plansız kedi logosu */
+.brand img { width: 34px; height: auto; }
+.welcome-logo { width: 76px; height: auto; }
+.message-avatar { width: 28px; height: auto; }
+@media (max-width: 720px) {
+  .welcome-logo { width: 68px; height: auto; }
+}
