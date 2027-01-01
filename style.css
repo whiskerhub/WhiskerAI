@@ -862,3 +862,8 @@ button {
 .composer:focus-within { border-color: #267ec2; }
 .send-button, .send-button:hover:not(:disabled) { background: #267ec2; color: #fff; }
 .send-button:disabled { background: #dbe9f3; color: #8aa6ba; }
+
+/* Gizli pencerede yüklenince boş yazı kutusu dev boyuta çıkıyordu */
+.composer textarea:placeholder-shown {
+  height: 32px !important;
+}
