@@ -24,6 +24,18 @@ const sendButton = document.getElementById("sendButton");
 const newChatButton = document.getElementById("newChat");
 const headerNewChatButton = document.getElementById("headerNewChat");
 
+// Fare ve fiziksel klavye olan cihaz mı? (Telefonda klavye kendiliğinden açılmasın.)
+const isDesktop = window.matchMedia("(hover: hover) and (pointer: fine)");
+
+// Ana sayfadaki baloncuk penceresinde mi açıldı?
+if (window.self !== window.top) {
+  document.documentElement.classList.add("embedded");
+}
+
+function focusInput() {
+  if (isDesktop.matches) messageInput.focus({ preventScroll: true });
+}
+
 // Başlat
 document.addEventListener("DOMContentLoaded", () => {
   loadChats();
@@ -84,7 +96,7 @@ function createNewChat() {
 
   messageInput.value = "";
   updateComposer();
-  messageInput.focus();
+  focusInput();
 }
 
 // ID oluştur
@@ -109,6 +121,7 @@ function openChat(id) {
 
   messageInput.value = "";
   updateComposer();
+  focusInput();
 }
 
 // Sohbeti sil
@@ -457,8 +470,10 @@ async function sendMessage(customMessage = null) {
     scrollToBottom();
   }
 
-  messageInput.value = "";
+  // Hazır soruya basıldıysa kutuda yarım kalan yazı silinmesin
+  if (customMessage === null) messageInput.value = "";
   updateComposer();
+  focusInput();
 
   isGenerating = true;
   generatingChatId = targetChatId;
@@ -591,7 +606,8 @@ function setupEvents() {
   messageInput.addEventListener("input", updateComposer);
 
   messageInput.addEventListener("keydown", event => {
-    if (event.key === "Enter" && !event.shiftKey) {
+    // Telefonda Enter yeni satır açar, gönderme düğmeyle yapılır
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing && isDesktop.matches) {
       event.preventDefault();
       sendMessage();
     }
@@ -611,5 +627,57 @@ function setupEvents() {
     });
   });
 
+  // Göndere basınca telefonda klavye kapanmasın
+  sendButton.addEventListener("pointerdown", event => event.preventDefault());
+
+  setupTypeAnywhere();
+  setupKeyboardHeight();
+
   updateComposer();
+}
+
+// Kutuya tıklamadan yazmaya başlayınca yazı doğrudan mesaj kutusuna gider
+function setupTypeAnywhere() {
+  const isEditable = element =>
+    element && (element.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(element.tagName));
+
+  document.addEventListener("keydown", event => {
+    if (isEditable(document.activeElement)) return;
+
+    const altGr = event.getModifierState("AltGraph");
+    const shortcut = (event.ctrlKey || event.metaKey || event.altKey) && !altGr;
+    const paste = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v";
+    const typing = !shortcut && (event.key.length === 1 || event.key === "Dead");
+
+    // Boşluk tuşu, seçili bir düğmeyi çalıştırmaya devam etsin
+    if (event.key === " " && document.activeElement?.closest("button, a")) return;
+
+    // Odak tuş basılırken taşındığı için ilk harf de kutuya yazılır
+    if (typing || paste) messageInput.focus({ preventScroll: true });
+  });
+
+  window.addEventListener("focus", () => {
+    if (!isEditable(document.activeElement)) focusInput();
+  });
+
+  focusInput();
+}
+
+// iPhone'da klavye açılınca yazı kutusu klavyenin altında kalmasın
+function setupKeyboardHeight() {
+  const viewport = window.visualViewport;
+  if (!viewport || window.self !== window.top) return;
+
+  const app = document.querySelector(".app");
+
+  const resize = () => {
+    // Parmakla yakınlaştırma yapılmışsa karışma
+    if (viewport.scale > 1.01) return;
+
+    app.style.height = `${viewport.height}px`;
+    window.scrollTo(0, 0);
+    if (document.activeElement === messageInput) scrollToBottom();
+  };
+
+  viewport.addEventListener("resize", resize);
 }
