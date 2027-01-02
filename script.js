@@ -354,6 +354,11 @@ function formatAIText(text) {
     '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>'
   );
 
+  // Tablolar
+  const tables = [];
+
+  safe = replaceTables(safe, tables);
+
   // Paragraflar
   const lines = safe.split("\n");
   let result = "";
@@ -377,7 +382,8 @@ function formatAIText(text) {
       line.startsWith("<h3>") ||
       line.startsWith("<ul>") ||
       line.startsWith("<li>") ||
-      line.startsWith("%%CODE_BLOCK_")
+      line.startsWith("%%CODE_BLOCK_") ||
+      line.startsWith("%%TABLE_")
     ) {
       flushParagraph();
       result += line;
@@ -388,12 +394,56 @@ function formatAIText(text) {
 
   flushParagraph();
 
+  // Tabloları geri koy
+  result = result.replace(/%%TABLE_(\d+)%%/g, (_, index) => {
+    return tables[Number(index)] || "";
+  });
+
   // Kod bloklarını geri koy
   result = result.replace(/%%CODE_BLOCK_(\d+)%%/g, (_, index) => {
     return codeBlocks[Number(index)] || "";
   });
 
   return result;
+}
+
+// Markdown tablolarını gerçek tabloya çevir
+function replaceTables(text, tables) {
+  const lines = text.split("\n");
+  const output = [];
+  const splitRow = line =>
+    line.trim().replace(/^\||\|$/g, "").split("|").map(cell => cell.trim());
+  const isRow = line => line !== undefined && line.trim().startsWith("|");
+  const isDivider = line =>
+    isRow(line) && splitRow(line).every(cell => /^:?-+:?$/.test(cell));
+  const toCells = (cells, tag) =>
+    cells
+      .map(cell => `<${tag}>${cell.replace(/&lt;br\s*\/?&gt;/gi, "<br>")}</${tag}>`)
+      .join("");
+
+  for (let i = 0; i < lines.length; i++) {
+    // Tablo: başlık satırı + hemen altında |---|---| çizgisi
+    if (!isRow(lines[i]) || !isDivider(lines[i + 1])) {
+      output.push(lines[i]);
+      continue;
+    }
+
+    const head = splitRow(lines[i]);
+    let body = "";
+
+    for (i += 2; isRow(lines[i]); i++) {
+      const cells = splitRow(lines[i]);
+      body += `<tr>${toCells(head.map((_, n) => cells[n] || ""), "td")}</tr>`;
+    }
+    i--;
+
+    output.push(`%%TABLE_${tables.length}%%`);
+    tables.push(
+      `<div class="table-wrap"><table><thead><tr>${toCells(head, "th")}</tr></thead><tbody>${body}</tbody></table></div>`
+    );
+  }
+
+  return output.join("\n");
 }
 
 // Yazıyor göstergesi

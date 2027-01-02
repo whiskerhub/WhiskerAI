@@ -875,3 +875,16 @@ button {
 @media (max-width: 720px) {
   .welcome-logo { width: 68px; height: auto; }
 }
+
+/* Tablolar: dar ekranda yana kaydırılır */
+.table-wrap { max-width: 100%; margin: 12px 0; overflow-x: auto; }
+.table-wrap table { width: 100%; border-collapse: collapse; background: #fff; }
+.table-wrap th,
+.table-wrap td {
+  padding: 7px 10px;
+  border: 1px solid #cfe5f4;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+.table-wrap th { background: #dff0fb; color: #102f45; }
